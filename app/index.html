@@ -1,92 +1,113 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bargain Friday — Real Black Friday &amp; Cyber Monday Deals</title>
-  <meta name="description" content="31 real Black Friday and Cyber Monday deals, checked 27 Nov 2026 — each with its store, sale price, usual price and an honest verdict on whether it is really a deal.">
-  <link rel="stylesheet" href="./style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Price Proof — Real Black Friday Deals, Checked 27 Nov 2026</title>
+<meta name="description" content="Black Friday and Cyber Monday deals checked one by one on 27 Nov 2026: sale price, usual price, discount, store link and an honest verdict on whether each is really a deal.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231a1712'/%3E%3Ctext x='32' y='44' font-size='36' font-family='sans-serif' font-weight='bold' fill='%23f2b705' text-anchor='middle'%3E$%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="site-header">
-    <div class="wrap">
-      <p class="eyebrow">Black Friday 27 Nov &middot; Cyber Monday 30 Nov 2026</p>
-      <h1>Bargain <span class="accent">Friday</span></h1>
-      <p class="tagline">Real Black Friday and Cyber Monday deals, checked one by one — every price read from the store or a deals source that names it, with an honest verdict on whether it is really a deal.</p>
-      <div class="stats">
-        <div class="stat"><b id="stat-deals">–</b><span>Deals checked</span></div>
-        <div class="stat"><b id="stat-stores">–</b><span>Stores</span></div>
-        <div class="stat"><b id="stat-avg">–</b><span>Average cut</span></div>
-        <div class="stat"><b id="stat-biggest">–</b><span>Biggest saving</span></div>
-        <div class="stat"><b id="stat-newlows">–</b><span>New lows</span></div>
+<header class="masthead">
+  <div class="masthead-inner">
+    <p class="brand">PRICE&nbsp;PROOF</p>
+    <h1>Black Friday deals, checked one by one.</h1>
+    <p class="tagline">Every price below was read at the store — or from a deals source
+      that names the store — on <strong id="checked-date">27 Nov 2026</strong>.
+      No inflated “was” prices, no made-up bargains: each card says whether
+      the deal is a <strong>true low</strong>, a <strong>strong deal</strong>, a
+      <strong>routine sale</strong> or a <strong>modest cut</strong>, and why.</p>
+    <dl class="stats">
+      <div><dt>Verified deals</dt><dd id="deal-total">–</dd></div>
+      <div><dt>Stores</dt><dd id="store-total">–</dd></div>
+      <div><dt>True lows</dt><dd id="true-low-total">–</dd></div>
+      <div><dt>Average cut</dt><dd id="avg-discount">–</dd></div>
+    </dl>
+  </div>
+</header>
+
+<main>
+  <section class="controls" aria-label="Find a deal">
+    <label class="search-label" for="search">Search deals</label>
+    <input id="search" type="search" placeholder="Try “Dyson”, “LEGO”, “TV”…" autocomplete="off">
+    <div class="control-row">
+      <div class="control-group">
+        <span class="control-caption">Category</span>
+        <div id="category-chips" class="chips"></div>
       </div>
-      <p class="checked-line" id="checked-line">Prices checked 27 Nov 2026</p>
+      <div class="control-group">
+        <label for="store-filter">Store</label>
+        <select id="store-filter"></select>
+      </div>
+      <div class="control-group">
+        <label for="discount-filter">At least</label>
+        <select id="discount-filter">
+          <option value="0">Any discount</option>
+          <option value="20">20% off</option>
+          <option value="30">30% off</option>
+          <option value="40">40% off</option>
+          <option value="50">50% off</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="sort">Sort by</label>
+        <select id="sort">
+          <option value="verdict">Best verdict</option>
+          <option value="discount">Biggest discount</option>
+          <option value="saved">Most dollars saved</option>
+          <option value="priceLow">Lowest price</option>
+          <option value="priceHigh">Highest price</option>
+        </select>
+      </div>
     </div>
-  </header>
+    <p id="result-count" class="result-count" aria-live="polite"></p>
+  </section>
 
-  <main class="wrap">
-    <section class="controls" aria-label="Find a deal">
-      <div class="search-row">
-        <input type="search" id="search" placeholder="Search a product, brand or store… e.g. dyson" aria-label="Search deals">
-      </div>
-      <div class="chips" id="category-chips" aria-label="Filter by category"></div>
-      <div class="selects">
-        <label>Store
-          <select id="store-filter" aria-label="Filter by store"></select>
-        </label>
-        <label>Discount
-          <select id="discount-filter" aria-label="Filter by discount">
-            <option value="0">Any discount</option>
-            <option value="20">20% off or more</option>
-            <option value="30">30% off or more</option>
-            <option value="40">40% off or more</option>
-            <option value="50">50% off or more</option>
-          </select>
-        </label>
-        <label>Verdict
-          <select id="signal-filter" aria-label="Filter by verdict">
-            <option value="all">All verdicts</option>
-            <option value="new-low">New low</option>
-            <option value="strong">Strong deal</option>
-            <option value="fair">Fair deal</option>
-            <option value="weak">Weak — check first</option>
-          </select>
-        </label>
-        <label>Sort by
-          <select id="sort" aria-label="Sort deals">
-            <option value="discount">Biggest discount</option>
-            <option value="saved">Biggest saving ($)</option>
-            <option value="price-low">Lowest price</option>
-            <option value="price-high">Highest price</option>
-            <option value="new-low">New lows first</option>
-          </select>
-        </label>
-      </div>
-      <button type="button" class="clear-btn" id="clear-filters">Clear all filters</button>
-    </section>
+  <section aria-label="All verified deals">
+    <h2 class="grid-heading">All verified deals</h2>
+    <div id="deal-grid" class="deal-grid"></div>
+  </section>
 
-    <p class="result-count" id="result-count"></p>
+  <section class="top-picks" aria-label="Best verified deals">
+    <h2>🏆 The 5 strongest verified deals</h2>
+    <p class="section-note">Ranked by verdict first, then by discount. Same data as the grid below — just the best of it.</p>
+    <ol id="top-picks" class="pick-list"></ol>
+  </section>
 
-    <section class="deal-grid" id="deal-grid" aria-label="Deals"></section>
+  <section class="compare" id="compare" aria-label="Same product at two stores">
+    <h2>⚖️ Same product, two stores — who is actually cheaper?</h2>
+    <p class="section-note">Three products in this finder are sold by two stores at once.
+      The cheaper one wins; the difference is the money you keep.</p>
+    <div id="compare-list"></div>
+  </section>
 
-    <p class="empty-state" id="empty-state" hidden>No deals match those filters. Try clearing the search or lowering the discount.</p>
+  <section class="method" aria-label="How prices were checked">
+    <h2>How each price was checked</h2>
+    <ul>
+      <li>Every deal was read on <strong>27 Nov 2026</strong> from the store's own
+        Black Friday release or page, or from a deals roundup that names the store
+        (Best Buy's release, 9to5Toys, Popular Science, TradingView/Benzinga,
+        Walmart's early-deals pages). The source is printed on every card.</li>
+      <li>Discounts are computed from the two prices on the card, so they always
+        add up. A “was” price is the store's own list price, not a made-up anchor.</li>
+      <li>Verdicts are honest on purpose: <strong>TRUE LOW</strong> means the best
+        price we could verify anywhere; <strong>STRONG DEAL</strong> is a real cut
+        worth buying; <strong>ROUTINE SALE</strong> happens all year; <strong>MODEST
+        CUT</strong> is barely a deal — check twice before buying.</li>
+      <li>Prices move fast in a Black Friday sale. If a store link shows a different
+        price, the store's price wins — re-check at checkout.</li>
+    </ul>
+    <p class="fine-print">Price Proof is an independent finder. It is not affiliated
+      with Amazon, Best Buy, Walmart, Target, B&amp;H Photo or Newegg, and it takes
+      no payment from any store. Store names and product names belong to their owners.</p>
+  </section>
+</main>
 
-    <section class="legend" aria-label="How to read a verdict">
-      <h2>How to read a verdict</h2>
-      <ul>
-        <li><b>New low</b> — the lowest price the source has ever tracked for this item.</li>
-        <li><b>Strong deal</b> — a big cut, about 40% or more, or $100+ saved.</li>
-        <li><b>Fair deal</b> — a real cut, but modest, or a small saving on an item that is rarely discounted.</li>
-        <li><b>Weak — check first</b> — barely below the usual price, or cheaper somewhere else. Read the note before buying.</li>
-      </ul>
-    </section>
+<footer class="site-footer">
+  <p>Price Proof · Black Friday 2026 · Prices checked 27 Nov 2026 · Deals end with Cyber Monday, 30 Nov 2026.</p>
+</footer>
 
-    <footer class="site-footer">
-      <p>Every deal on this page was checked on 27 Nov 2026 against the source named on its card. Prices move during Black Friday week — the store link opens the product at its store so you can confirm the price before you buy. <a href="#category-chips">Jump to the filters</a> to search by category, store, discount or verdict.</p>
-      <p>Bargain Friday is an independent deal finder. It is not affiliated with Amazon, Best Buy, Target, Walmart, Disney+, or any brand named here; store and brand names belong to their owners.</p>
-    </footer>
-  </main>
-
-  <script type="module" src="./app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>
