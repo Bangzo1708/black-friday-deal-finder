@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bargain Friday — Real Black Friday &amp; Cyber Monday Deals</title>
+  <meta name="description" content="31 real Black Friday and Cyber Monday deals, checked 27 Nov 2026 — each with its store, sale price, usual price and an honest verdict on whether it is really a deal.">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <p class="eyebrow">Black Friday 27 Nov &middot; Cyber Monday 30 Nov 2026</p>
+      <h1>Bargain <span class="accent">Friday</span></h1>
+      <p class="tagline">Real Black Friday and Cyber Monday deals, checked one by one — every price read from the store or a deals source that names it, with an honest verdict on whether it is really a deal.</p>
+      <div class="stats">
+        <div class="stat"><b id="stat-deals">–</b><span>Deals checked</span></div>
+        <div class="stat"><b id="stat-stores">–</b><span>Stores</span></div>
+        <div class="stat"><b id="stat-avg">–</b><span>Average cut</span></div>
+        <div class="stat"><b id="stat-biggest">–</b><span>Biggest saving</span></div>
+        <div class="stat"><b id="stat-newlows">–</b><span>New lows</span></div>
+      </div>
+      <p class="checked-line" id="checked-line">Prices checked 27 Nov 2026</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="controls" aria-label="Find a deal">
+      <div class="search-row">
+        <input type="search" id="search" placeholder="Search a product, brand or store… e.g. dyson" aria-label="Search deals">
+      </div>
+      <div class="chips" id="category-chips" aria-label="Filter by category"></div>
+      <div class="selects">
+        <label>Store
+          <select id="store-filter" aria-label="Filter by store"></select>
+        </label>
+        <label>Discount
+          <select id="discount-filter" aria-label="Filter by discount">
+            <option value="0">Any discount</option>
+            <option value="20">20% off or more</option>
+            <option value="30">30% off or more</option>
+            <option value="40">40% off or more</option>
+            <option value="50">50% off or more</option>
+          </select>
+        </label>
+        <label>Verdict
+          <select id="signal-filter" aria-label="Filter by verdict">
+            <option value="all">All verdicts</option>
+            <option value="new-low">New low</option>
+            <option value="strong">Strong deal</option>
+            <option value="fair">Fair deal</option>
+            <option value="weak">Weak — check first</option>
+          </select>
+        </label>
+        <label>Sort by
+          <select id="sort" aria-label="Sort deals">
+            <option value="discount">Biggest discount</option>
+            <option value="saved">Biggest saving ($)</option>
+            <option value="price-low">Lowest price</option>
+            <option value="price-high">Highest price</option>
+            <option value="new-low">New lows first</option>
+          </select>
+        </label>
+      </div>
+      <button type="button" class="clear-btn" id="clear-filters">Clear all filters</button>
+    </section>
+
+    <p class="result-count" id="result-count"></p>
+
+    <section class="deal-grid" id="deal-grid" aria-label="Deals"></section>
+
+    <p class="empty-state" id="empty-state" hidden>No deals match those filters. Try clearing the search or lowering the discount.</p>
+
+    <section class="legend" aria-label="How to read a verdict">
+      <h2>How to read a verdict</h2>
+      <ul>
+        <li><b>New low</b> — the lowest price the source has ever tracked for this item.</li>
+        <li><b>Strong deal</b> — a big cut, about 40% or more, or $100+ saved.</li>
+        <li><b>Fair deal</b> — a real cut, but modest, or a small saving on an item that is rarely discounted.</li>
+        <li><b>Weak — check first</b> — barely below the usual price, or cheaper somewhere else. Read the note before buying.</li>
+      </ul>
+    </section>
+
+    <footer class="site-footer">
+      <p>Every deal on this page was checked on 27 Nov 2026 against the source named on its card. Prices move during Black Friday week — the store link opens the product at its store so you can confirm the price before you buy. <a href="#category-chips">Jump to the filters</a> to search by category, store, discount or verdict.</p>
+      <p>Bargain Friday is an independent deal finder. It is not affiliated with Amazon, Best Buy, Target, Walmart, Disney+, or any brand named here; store and brand names belong to their owners.</p>
+    </footer>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
