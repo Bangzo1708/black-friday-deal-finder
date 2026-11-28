@@ -1,4 +1,5 @@
-/* Price Proof — variant A: dense deal grid.
+/* Price Proof — round 4: dense deal grid (the winning view), with the
+   "best first" hero strip and "by store" grouping one click away.
    Warm paper background, dark masthead, compact cards so the first screen
    shows the search, the filters and a full wall of deals at once. */
 
@@ -48,7 +49,8 @@ body {
 /* ---- Controls (sticky) ---- */
 .controls {
   position: sticky; top: 0; z-index: 20;
-  background: rgba(255, 253, 248, .97);
+  background: #fffdf8; /* fully opaque: page content scrolling under the
+     sticky bar must never ghost through it in a screenshot */
   border-bottom: 1px solid var(--line);
   box-shadow: 0 2px 10px rgba(29, 23, 18, .06);
 }
@@ -129,6 +131,34 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
 .store-link.small { padding: 4px 8px; font-size: 12.5px; }
 .empty-note { grid-column: 1 / -1; background: var(--card); border: 1px dashed var(--line); border-radius: 10px; padding: 18px; color: var(--muted); }
 
+/* ---- View switcher (round 4: three layout candidates) ---- */
+.view-switcher { display: flex; gap: 6px; }
+.view-button {
+  padding: 6px 10px; font-size: 12.5px; font-weight: 700; border-radius: 999px;
+  border: 1px solid #cbbd9d; background: #fff; color: var(--ink); cursor: pointer;
+  white-space: nowrap;
+}
+.view-button:hover { border-color: var(--amber-deep); }
+.view-button.active { background: var(--dark); border-color: var(--dark); color: var(--amber); }
+
+/* ---- Hero strip (view "best") ---- */
+.hero-strip {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 11px; margin-bottom: 14px;
+}
+.hero-heading { grid-column: 1 / -1; font-size: 18px; margin: 0; }
+.hero-card { border-width: 1px 1px 1px 5px; padding: 11px 12px; }
+.hero-card .deal-name { font-size: 15px; }
+.hero-card .sale-price { font-size: 22px; }
+
+/* ---- Store sections (view "stores") ---- */
+.store-section { grid-column: 1 / -1; margin-bottom: 6px; }
+.store-heading { font-size: 16px; margin: 12px 0 8px; }
+.store-heading .count { font-size: 12px; font-weight: 600; color: var(--muted); }
+.store-best {
+  display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); margin-top: 2px;
+}
+.store-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; }
+
 /* ---- Top picks / compare / method ---- */
 section h2 { font-size: 19px; margin: 26px 0 4px; }
 .section-note { margin: 0 0 10px; font-size: 13.5px; color: var(--muted); }
@@ -166,12 +196,14 @@ section h2 { font-size: 19px; margin: 26px 0 4px; }
 
 /* ---- Responsive ---- */
 @media (max-width: 1080px) {
-  .deal-grid { grid-template-columns: repeat(3, 1fr); }
+  .deal-grid, .store-grid { grid-template-columns: repeat(3, 1fr); }
+  .hero-strip { grid-template-columns: repeat(3, 1fr); }
   .pick-list { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 760px) {
   .masthead h1 { font-size: 23px; }
-  .deal-grid { grid-template-columns: repeat(2, 1fr); }
+  .deal-grid, .store-grid { grid-template-columns: repeat(2, 1fr); }
+  .hero-strip { grid-template-columns: repeat(2, 1fr); }
   .pick-list { grid-template-columns: 1fr 1fr; }
   .compare-prices { grid-template-columns: 1fr; }
   .stats { gap: 16px; }
@@ -181,7 +213,8 @@ section h2 { font-size: 19px; margin: 26px 0 4px; }
   .control-group select { max-width: none; width: 100%; }
 }
 @media (max-width: 520px) {
-  .deal-grid { grid-template-columns: 1fr; }
+  .deal-grid, .store-grid { grid-template-columns: 1fr; }
+  .hero-strip { grid-template-columns: 1fr; }
   .pick-list { grid-template-columns: 1fr; }
   .masthead-top { flex-direction: column; gap: 4px; }
   .masthead h1 { font-size: 21px; }

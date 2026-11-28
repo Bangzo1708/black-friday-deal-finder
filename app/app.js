@@ -1,13 +1,31 @@
-// Price Proof — rendering, search, filters, sorting and the cross-store
-// comparison for variant A (dense grid). All data comes from deals.js,
-// which assembles one file per category; nothing is fetched over the
-// network, so the finder works offline from its own files. Filter state
-// lives in the URL query string, so a filtered view is shareable and
-// the screenshots can show a filter actually working.
+// Price Proof — rendering, search, filters, sorting, view modes and
+// the cross-store comparison. All data comes from deals.js, which
+// assembles one file per category; nothing is fetched over the network,
+// so the finder works offline from its own files. Filter state lives
+// in the URL query string, so a filtered view is shareable and the
+// screenshots can show a filter actually working.
+//
+// Three view modes — the three layout candidates built for round 4,
+// judged against each other on: most verified deals visible at first
+// glance, densest and most informative first screen, and how close
+// each sits to the brief (search + filters + verdict + compare):
+//   - "grid" (Dense grid, the default): every deal as a compact card
+//     in one 4-column grid, best verdict first. Shows the most deals
+//     per screen, so the cover screenshot carries the most proof.
+//   - "best" (Best first): the 5 strongest deals as large hero cards
+//     on top, then the same grid sorted by biggest discount. The hero
+//     eats vertical space, so fewer deals fit above the fold.
+//   - "stores" (By store): the grid grouped under one heading per
+//     store, each with that store's best deal called out. Great for
+//     comparing stores, but the headings cost room and repeat the
+//     store name on every card.
+// Dense grid won on all three counts, so it is the default; the other
+// two stay one click away in the view switcher.
 
 import { CATEGORIES, CHECKED_ON, DEALS, VERDICTS } from "./deals.js";
 
 const grid = document.getElementById("deal-grid");
+const heroStrip = document.getElementById("hero-strip");
 const countLine = document.getElementById("result-count");
 const searchBox = document.getElementById("search");
 const categoryRow = document.getElementById("category-chips");
@@ -15,11 +33,18 @@ const storeSelect = document.getElementById("store-filter");
 const discountSelect = document.getElementById("discount-filter");
 const verdictSelect = document.getElementById("verdict-filter");
 const sortSelect = document.getElementById("sort");
+const viewRow = document.getElementById("view-switcher");
 const compareBox = document.getElementById("compare-list");
 const topPicksBox = document.getElementById("top-picks");
 
 // Verdict order, worst to best — the "best verdict first" sort.
 const VERDICT_RANK = { modest: 0, routine: 1, strong: 2, "true-low": 3 };
+
+const VIEW_MODES = {
+  grid: { label: "Dense grid", hint: "Most deals per screen" },
+  best: { label: "Best first", hint: "Top 5 as hero cards" },
+  stores: { label: "By store", hint: "Grouped per store" },
+};
 
 function money(n) {
   return "$" + n.toFixed(2).replace(/\.00$/, "");
@@ -41,11 +66,11 @@ function escapeHtml(text) {
     .replace(/"/g, "&quot;");
 }
 
-function dealCard(deal) {
+function dealCard(deal, large) {
   const pct = discountPct(deal);
   const verdict = VERDICTS[deal.verdict];
   const article = document.createElement("article");
-  article.className = "deal-card verdict-" + deal.verdict;
+  article.className = "deal-card verdict-" + deal.verdict + (large ? " hero-card" : "");
   article.innerHTML =
     '<div class="card-top">' +
     '<span class="store-tag">' + escapeHtml(deal.store) + '</span>' +
@@ -71,6 +96,7 @@ function dealCard(deal) {
 // Filter state: read from the URL, written back on every change.
 function readState() {
   const params = new URLSearchParams(window.location.search);
+  const view = params.get("view") || "grid";
   return {
     q: (params.get("q") || "").trim().toLowerCase(),
     category: params.get("cat") || "All",
@@ -78,6 +104,7 @@ function readState() {
     minDiscount: Number(params.get("min") || 0),
     verdict: params.get("verdict") || "all",
     sort: params.get("sort") || "verdict",
+    view: VIEW_MODES[view] ? view : "grid",
   };
 }
 
@@ -87,6 +114,16 @@ function verdictPasses(deal, verdict) {
   if (verdict === "strong-plus") return VERDICT_RANK[deal.verdict] >= 2;
   return true;
 }
+
+const SORTERS = {
+  verdict: (a, b) =>
+    VERDICT_RANK[b.verdict] - VERDICT_RANK[a.verdict] ||
+    discountPct(b) - discountPct(a),
+  discount: (a, b) => discountPct(b) - discountPct(a),
+  priceLow: (a, b) => a.sale - b.sale,
+  priceHigh: (a, b) => b.sale - a.sale,
+  saved: (a, b) => dollarsSaved(b) - dollarsSaved(a),
+};
 
 function applyFilters(state) {
   const list = DEALS.filter((deal) => {
@@ -100,20 +137,71 @@ function applyFilters(state) {
     }
     return true;
   });
-
-  const sorters = {
-    verdict: (a, b) =>
-      VERDICT_RANK[b.verdict] - VERDICT_RANK[a.verdict] ||
-      discountPct(b) - discountPct(a),
-    discount: (a, b) => discountPct(b) - discountPct(a),
-    priceLow: (a, b) => a.sale - b.sale,
-    priceHigh: (a, b) => b.sale - a.sale,
-    saved: (a, b) => dollarsSaved(b) - dollarsSaved(a),
-  };
-  return list.slice().sort(sorters[state.sort] || sorters.verdict);
+  return list.slice().sort(SORTERS[state.sort] || SORTERS.verdict);
 }
 
-function renderGrid(list, state) {
+// The 5 strongest verified deals, by verdict then discount. A curated
+// shortlist, not a separate data source — it reads the same DEALS array.
+function strongestDeals(count) {
+  return DEALS.slice()
+    .sort((a, b) =>
+      VERDICT_RANK[b.verdict] - VERDICT_RANK[a.verdict] ||
+      discountPct(b) - discountPct(a))
+    .slice(0, count);
+}
+
+// View "best": the 5 strongest as large hero cards above the grid,
+// the grid itself re-sorted by biggest discount.
+function renderBestFirst(list, state) {
+  heroStrip.innerHTML = "";
+  heroStrip.hidden = false;
+  const heading = document.createElement("h2");
+  heading.className = "hero-heading";
+  heading.textContent = "The 5 strongest verified deals";
+  heroStrip.appendChild(heading);
+  for (const deal of strongestDeals(5)) heroStrip.appendChild(dealCard(deal, true));
+  grid.innerHTML = "";
+  const rest = list.slice().sort(SORTERS.discount);
+  for (const deal of rest) grid.appendChild(dealCard(deal));
+  renderCountLine(list, state);
+}
+
+// View "stores": one section per store, stores ordered by their best
+// discount, each headed by the store name and its deal count.
+function renderByStore(list, state) {
+  heroStrip.innerHTML = "";
+  heroStrip.hidden = true;
+  grid.innerHTML = "";
+  const byStore = {};
+  for (const deal of list) (byStore[deal.store] = byStore[deal.store] || []).push(deal);
+  const stores = Object.keys(byStore).sort((a, b) => {
+    const bestA = Math.max(...byStore[a].map(discountPct));
+    const bestB = Math.max(...byStore[b].map(discountPct));
+    return bestB - bestA;
+  });
+  for (const store of stores) {
+    const section = document.createElement("section");
+    section.className = "store-section";
+    const deals = byStore[store].slice().sort(SORTERS.verdict);
+    const best = deals[0];
+    section.innerHTML =
+      '<h3 class="store-heading">' + escapeHtml(store) +
+      ' <span class="count">' + deals.length + " deal" + (deals.length === 1 ? "" : "s") + "</span>" +
+      '<span class="store-best">Best: ' + escapeHtml(best.name) + " −" +
+      discountPct(best) + "%</span></h3>";
+    const sectionGrid = document.createElement("div");
+    sectionGrid.className = "deal-grid store-grid";
+    for (const deal of deals) sectionGrid.appendChild(dealCard(deal));
+    section.appendChild(sectionGrid);
+    grid.appendChild(section);
+  }
+  renderCountLine(list, state);
+}
+
+// View "grid" (default): one dense grid, best verdict first.
+function renderDenseGrid(list, state) {
+  heroStrip.innerHTML = "";
+  heroStrip.hidden = true;
   grid.innerHTML = "";
   if (list.length === 0) {
     grid.innerHTML =
@@ -122,6 +210,10 @@ function renderGrid(list, state) {
   } else {
     for (const deal of list) grid.appendChild(dealCard(deal));
   }
+  renderCountLine(list, state);
+}
+
+function renderCountLine(list, state) {
   const shown = list.length;
   const total = DEALS.length;
   countLine.textContent =
@@ -169,6 +261,22 @@ function renderStoreOptions(state) {
   }
 }
 
+function renderViewSwitcher(state) {
+  viewRow.innerHTML = "";
+  for (const [key, mode] of Object.entries(VIEW_MODES)) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "view-button" + (state.view === key ? " active" : "");
+    button.title = mode.hint;
+    button.textContent = mode.label;
+    button.setAttribute("aria-pressed", String(state.view === key));
+    button.addEventListener("click", () => {
+      setParam("view", key === "grid" ? null : key);
+    });
+    viewRow.appendChild(button);
+  }
+}
+
 function setParam(key, value) {
   const params = new URLSearchParams(window.location.search);
   if (value === null || value === "" || value === "All" || value === "0" || value === "all") {
@@ -184,11 +292,7 @@ function setParam(key, value) {
 // Top 5: the strongest verified deals, by verdict then discount. A curated
 // shortlist, not a separate data source — it reads the same DEALS array.
 function renderTopPicks() {
-  const best = DEALS.slice()
-    .sort((a, b) =>
-      VERDICT_RANK[b.verdict] - VERDICT_RANK[a.verdict] ||
-      discountPct(b) - discountPct(a))
-    .slice(0, 5);
+  const best = strongestDeals(5);
   topPicksBox.innerHTML = "";
   best.forEach((deal, index) => {
     const item = document.createElement("li");
@@ -262,7 +366,11 @@ function renderAll() {
   sortSelect.value = state.sort;
   renderCategoryChips(state);
   renderStoreOptions(state);
-  renderGrid(applyFilters(state), state);
+  renderViewSwitcher(state);
+  const list = applyFilters(state);
+  if (state.view === "best") renderBestFirst(list, state);
+  else if (state.view === "stores") renderByStore(list, state);
+  else renderDenseGrid(list, state);
 }
 
 let searchTimer = null;

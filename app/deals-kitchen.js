@@ -175,4 +175,17 @@ export const KITCHEN_DEALS = [
     evidence: "40% off the classic brewer — Kohl's best coffee-maker price.",
     group: null,
   },
+  {
+    id: "hexclad-10-amazon",
+    name: "HexClad 10-inch Hybrid Nonstick Frying Pan",
+    store: "Amazon",
+    category: "Kitchen",
+    sale: 110.0, was: 139.0,
+    url: "https://www.amazon.com/s?k=HexClad+10+inch+Hybrid+Nonstick+Frying+Pan",
+    checked: "28 Nov 2026",
+    source: "CNN Underscored editor-favorite deals, 28 Nov 2026",
+    verdict: "strong",
+    evidence: "Lowest price of the year on CNN's best-tested nonstick pan.",
+    group: null,
+  },
 ];
