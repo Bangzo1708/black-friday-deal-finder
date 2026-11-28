@@ -1,8 +1,11 @@
 // Price Proof — rendering, search, filters, sorting and the cross-store
-// comparison. All data comes from deals.js; nothing is fetched over the
-// network, so the finder works offline from its own files.
+// comparison for variant A (dense grid). All data comes from deals.js,
+// which assembles one file per category; nothing is fetched over the
+// network, so the finder works offline from its own files. Filter state
+// lives in the URL query string, so a filtered view is shareable and
+// the screenshots can show a filter actually working.
 
-import { CHECKED_ON, DEALS, VERDICTS } from "./deals.js";
+import { CATEGORIES, CHECKED_ON, DEALS, VERDICTS } from "./deals.js";
 
 const grid = document.getElementById("deal-grid");
 const countLine = document.getElementById("result-count");
@@ -10,11 +13,13 @@ const searchBox = document.getElementById("search");
 const categoryRow = document.getElementById("category-chips");
 const storeSelect = document.getElementById("store-filter");
 const discountSelect = document.getElementById("discount-filter");
+const verdictSelect = document.getElementById("verdict-filter");
 const sortSelect = document.getElementById("sort");
 const compareBox = document.getElementById("compare-list");
 const topPicksBox = document.getElementById("top-picks");
 
-const CATEGORIES = ["All", "Tech", "Audio", "TVs", "Home", "Kitchen", "Toys"];
+// Verdict order, worst to best — the "best verdict first" sort.
+const VERDICT_RANK = { modest: 0, routine: 1, strong: 2, "true-low": 3 };
 
 function money(n) {
   return "$" + n.toFixed(2).replace(/\.00$/, "");
@@ -28,8 +33,13 @@ function dollarsSaved(deal) {
   return deal.was - deal.sale;
 }
 
-// The verdict scale, worst to best, used by the "best verdict first" sort.
-const VERDICT_RANK = { modest: 0, routine: 1, strong: 2, "true-low": 3 };
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
 
 function dealCard(deal) {
   const pct = discountPct(deal);
@@ -58,14 +68,7 @@ function dealCard(deal) {
   return article;
 }
 
-function escapeHtml(text) {
-  return String(text)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
+// Filter state: read from the URL, written back on every change.
 function readState() {
   const params = new URLSearchParams(window.location.search);
   return {
@@ -73,15 +76,24 @@ function readState() {
     category: params.get("cat") || "All",
     store: params.get("store") || "All",
     minDiscount: Number(params.get("min") || 0),
+    verdict: params.get("verdict") || "all",
     sort: params.get("sort") || "verdict",
   };
 }
 
+function verdictPasses(deal, verdict) {
+  if (verdict === "all") return true;
+  if (verdict === "true-low") return deal.verdict === "true-low";
+  if (verdict === "strong-plus") return VERDICT_RANK[deal.verdict] >= 2;
+  return true;
+}
+
 function applyFilters(state) {
-  let list = DEALS.filter((deal) => {
+  const list = DEALS.filter((deal) => {
     if (state.category !== "All" && deal.category !== state.category) return false;
     if (state.store !== "All" && deal.store !== state.store) return false;
     if (discountPct(deal) < state.minDiscount) return false;
+    if (!verdictPasses(deal, state.verdict)) return false;
     if (state.q) {
       const hay = (deal.name + " " + deal.store + " " + deal.category).toLowerCase();
       if (!hay.includes(state.q)) return false;
@@ -98,8 +110,7 @@ function applyFilters(state) {
     priceHigh: (a, b) => b.sale - a.sale,
     saved: (a, b) => dollarsSaved(b) - dollarsSaved(a),
   };
-  list = list.slice().sort(sorters[state.sort] || sorters.verdict);
-  return list;
+  return list.slice().sort(sorters[state.sort] || sorters.verdict);
 }
 
 function renderGrid(list, state) {
@@ -115,18 +126,26 @@ function renderGrid(list, state) {
   const total = DEALS.length;
   countLine.textContent =
     shown === total
-      ? "Showing all " + total + " verified deals"
+      ? "Showing all " + total + " verified deals across " +
+        new Set(DEALS.map((deal) => deal.store)).size + " stores"
       : "Showing " + shown + " of " + total + " verified deals" +
         (state.q ? ' for "' + state.q + '"' : "");
 }
 
+// Category chips carry their deal counts, so the scale of each aisle
+// is visible before a shopper clicks.
 function renderCategoryChips(state) {
   categoryRow.innerHTML = "";
   for (const category of CATEGORIES) {
+    const count =
+      category === "All"
+        ? DEALS.length
+        : DEALS.filter((deal) => deal.category === category).length;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "chip" + (state.category === category ? " active" : "");
-    button.textContent = category;
+    button.innerHTML =
+      escapeHtml(category) + ' <span class="count">' + count + "</span>";
     button.setAttribute("aria-pressed", String(state.category === category));
     button.addEventListener("click", () => {
       setParam("cat", category === "All" ? null : category);
@@ -141,7 +160,10 @@ function renderStoreOptions(state) {
   for (const store of stores) {
     const option = document.createElement("option");
     option.value = store;
-    option.textContent = store === "All" ? "All stores" : store;
+    option.textContent =
+      store === "All"
+        ? "All stores"
+        : store + " (" + DEALS.filter((deal) => deal.store === store).length + ")";
     option.selected = state.store === store;
     storeSelect.appendChild(option);
   }
@@ -149,7 +171,7 @@ function renderStoreOptions(state) {
 
 function setParam(key, value) {
   const params = new URLSearchParams(window.location.search);
-  if (value === null || value === "" || value === "All" || value === "0") {
+  if (value === null || value === "" || value === "All" || value === "0" || value === "all") {
     params.delete(key);
   } else {
     params.set(key, value);
@@ -171,7 +193,7 @@ function renderTopPicks() {
   best.forEach((deal, index) => {
     const item = document.createElement("li");
     item.innerHTML =
-      '<span class="pick-rank">#' + (index + 1) + "</span> " +
+      '<span class="pick-rank">#' + (index + 1) + " " + VERDICTS[deal.verdict].label + "</span> " +
       '<span class="pick-name">' + escapeHtml(deal.name) + "</span> " +
       '<span class="pick-store">' + escapeHtml(deal.store) + "</span> " +
       '<span class="pick-price">' + money(deal.sale) +
@@ -180,8 +202,8 @@ function renderTopPicks() {
   });
 }
 
-// Cross-store comparison: the same product at two stores, side by side,
-// with the cheaper store named outright.
+// Cross-store comparison: the same product at two or three stores, side by
+// side, with the cheapest store named outright. A tie names both stores.
 function renderCompare() {
   const groups = {};
   for (const deal of DEALS) {
@@ -193,19 +215,25 @@ function renderCompare() {
     if (group.length < 2) continue;
     const sorted = group.slice().sort((a, b) => a.sale - b.sale);
     const cheapest = sorted[0];
-    const other = sorted[1];
-    const diff = other.sale - cheapest.sale;
+    const tied = sorted.filter((deal) => deal.sale === cheapest.sale);
     const row = document.createElement("div");
     row.className = "compare-row";
+    let cells = "";
+    for (const deal of sorted) {
+      cells += compareCell(deal, deal.sale === cheapest.sale, deal.sale - cheapest.sale);
+    }
+    const note =
+      tied.length > 1
+        ? "Same price at <strong>" +
+          tied.map((deal) => escapeHtml(deal.store)).join("</strong> and <strong>") +
+          "</strong> — pick whichever store you prefer."
+        : "Buy at <strong>" + escapeHtml(cheapest.store) + "</strong> — it saves " +
+          money(sorted[sorted.length - 1].sale - cheapest.sale) + " over " +
+          escapeHtml(sorted[sorted.length - 1].store) + " for the identical product.";
     row.innerHTML =
       '<h3 class="compare-name">' + escapeHtml(cheapest.name) + "</h3>" +
-      '<div class="compare-prices">' +
-      compareCell(cheapest, true, diff) +
-      compareCell(other, false, diff) +
-      "</div>" +
-      '<p class="compare-note">Buy at <strong>' + escapeHtml(cheapest.store) +
-      "</strong> — it saves " + money(diff) + " over " +
-      escapeHtml(other.store) + " for the identical product.</p>";
+      '<div class="compare-prices">' + cells + "</div>" +
+      '<p class="compare-note">' + note + "</p>";
     compareBox.appendChild(row);
   }
 }
@@ -230,6 +258,7 @@ function renderAll() {
   const state = readState();
   searchBox.value = state.q;
   discountSelect.value = String(state.minDiscount);
+  verdictSelect.value = state.verdict;
   sortSelect.value = state.sort;
   renderCategoryChips(state);
   renderStoreOptions(state);
@@ -243,6 +272,7 @@ searchBox.addEventListener("input", () => {
 });
 storeSelect.addEventListener("change", () => setParam("store", storeSelect.value));
 discountSelect.addEventListener("change", () => setParam("min", discountSelect.value));
+verdictSelect.addEventListener("change", () => setParam("verdict", verdictSelect.value));
 sortSelect.addEventListener("change", () => setParam("sort", sortSelect.value));
 
 document.getElementById("checked-date").textContent = CHECKED_ON;
@@ -255,6 +285,9 @@ document.getElementById("true-low-total").textContent = String(
 );
 document.getElementById("avg-discount").textContent =
   Math.round(DEALS.reduce((sum, deal) => sum + discountPct(deal), 0) / DEALS.length) + "%";
+document.getElementById("biggest-saving").textContent = money(
+  Math.max(...DEALS.map((deal) => dollarsSaved(deal))),
+);
 
 renderTopPicks();
 renderCompare();
